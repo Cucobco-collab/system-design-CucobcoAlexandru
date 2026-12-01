@@ -1,0 +1,1519 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Personal Investment Dashboard API",
+    "description": "API HTTP v1 pentru Personal Investment Dashboard (Laboratorul 5). Acoperă consultarea pieței, acțiuni în tendințe, filtrare/căutare, detalii acțiune + istoric zilnic și gestionarea unui Watchlist privat.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/market/overview": {
+      "get": {
+        "tags": [
+          "Market"
+        ],
+        "summary": "Consultare generală a pieței și top acțiuni în tendințe",
+        "description": "STUB: returnează sumarul pieței și lista scurtă de acțiuni în tendințe.",
+        "operationId": "get_market_overview_api_v1_market_overview_get",
+        "parameters": [
+          {
+            "name": "trendingLimit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Număr de acțiuni în tendințe.",
+              "default": 5,
+              "title": "Trendinglimit"
+            },
+            "description": "Număr de acțiuni în tendințe."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketOverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stocks": {
+      "get": {
+        "tags": [
+          "Stocks"
+        ],
+        "summary": "Listează, filtrează, caută sau ordonează acțiunile (inclusiv trending)",
+        "description": "STUB: returnează o pagină de acțiuni filtrate/căutate sau listă goală.",
+        "operationId": "list_stocks_api_v1_stocks_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Căutare după simbol sau nume companie.",
+              "title": "Q"
+            },
+            "description": "Căutare după simbol sau nume companie."
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrare după sector (ex. Technology).",
+              "title": "Sector"
+            },
+            "description": "Filtrare după sector (ex. Technology)."
+          },
+          {
+            "name": "exchange",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrare după bursă (ex. NASDAQ).",
+              "title": "Exchange"
+            },
+            "description": "Filtrare după bursă (ex. NASDAQ)."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StockSort",
+              "description": "Criteriu de ordonare.",
+              "default": "trending"
+            },
+            "description": "Criteriu de ordonare."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Dimensiunea paginii (1..50).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Dimensiunea paginii (1..50)."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor opac pentru pagina următoare.",
+              "title": "Cursor"
+            },
+            "description": "Cursor opac pentru pagina următoare."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stocks/{symbol}": {
+      "get": {
+        "tags": [
+          "Stocks"
+        ],
+        "summary": "Detaliile unei acțiuni și cel mai recent preț acceptat",
+        "description": "STUB: returnează detaliile și cel mai recent preț acceptat pentru simbolul cerut.",
+        "operationId": "get_stock_detail_api_v1_stocks__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Z0-9.\\-]+$",
+              "examples": [
+                "AAPL"
+              ],
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acțiunea nu există",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stocks/{symbol}/history": {
+      "get": {
+        "tags": [
+          "Stocks"
+        ],
+        "summary": "Istoricul zilnic al prețurilor pentru o acțiune",
+        "description": "STUB: returnează barele zilnice OHLCV în ordine descrescătoare după tradingDate.",
+        "operationId": "get_stock_history_api_v1_stocks__symbol__history_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Z0-9.\\-]+$",
+              "examples": [
+                "AAPL"
+              ],
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data de început (YYYY-MM-DD).",
+              "title": "From"
+            },
+            "description": "Data de început (YYYY-MM-DD)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data de sfârșit (YYYY-MM-DD).",
+              "title": "To"
+            },
+            "description": "Data de sfârșit (YYYY-MM-DD)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "description": "Număr maxim de bare zilnice (1..365).",
+              "default": 30,
+              "title": "Limit"
+            },
+            "description": "Număr maxim de bare zilnice (1..365)."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor opac pentru pagina următoare.",
+              "title": "Cursor"
+            },
+            "description": "Cursor opac pentru pagina următoare."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockHistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acțiunea nu există",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/watchlist": {
+      "get": {
+        "tags": [
+          "Watchlist"
+        ],
+        "summary": "Citește Watchlist-ul privat al utilizatorului autentificat",
+        "description": "STUB: returnează elementele din Watchlist-ul utilizatorului autentificat (`user_id`).",
+        "operationId": "get_watchlist_api_v1_watchlist_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "description": "Dimensiunea paginii (1..50).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Dimensiunea paginii (1..50)."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor opac pentru pagina următoare.",
+              "title": "Cursor"
+            },
+            "description": "Cursor opac pentru pagina următoare."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentificat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acces interzis la resursa altui utilizator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/watchlist/items": {
+      "post": {
+        "tags": [
+          "Watchlist"
+        ],
+        "summary": "Adaugă o acțiune în Watchlist-ul privat al utilizatorului autentificat",
+        "description": "STUB: adaugă simbolul în Watchlist-ul utilizatorului autentificat (`user_id`).",
+        "operationId": "add_watchlist_item_api_v1_watchlist_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWatchlistItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentificat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acces interzis la resursa altui utilizator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Simbolul nu există",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Acțiunea există deja în Watchlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/watchlist/items/{symbol}": {
+      "delete": {
+        "tags": [
+          "Watchlist"
+        ],
+        "summary": "Elimină o acțiune din Watchlist-ul privat al utilizatorului autentificat",
+        "description": "STUB: elimină simbolul din Watchlist-ul utilizatorului autentificat (`user_id`).",
+        "operationId": "remove_watchlist_item_api_v1_watchlist_items__symbol__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12,
+              "pattern": "^[A-Z0-9.\\-]+$",
+              "examples": [
+                "AAPL"
+              ],
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Date de intrare invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limită de frecvență depășită (Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviciu temporar indisponibil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neautentificat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acces interzis la resursa altui utilizator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acțiunea nu se află în Watchlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddWatchlistItemRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 1,
+            "pattern": "^[A-Z0-9.\\-]+$",
+            "title": "Symbol",
+            "description": "Simbolul bursier al acțiunii de adăugat în Watchlist.",
+            "examples": [
+              "AAPL"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "AddWatchlistItemRequest"
+      },
+      "DailyPriceBar": {
+        "properties": {
+          "tradingDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Tradingdate",
+            "examples": [
+              "2026-04-13"
+            ]
+          },
+          "openPrice": {
+            "type": "string",
+            "title": "Openprice",
+            "examples": [
+              "221.80"
+            ]
+          },
+          "highPrice": {
+            "type": "string",
+            "title": "Highprice",
+            "examples": [
+              "224.50"
+            ]
+          },
+          "lowPrice": {
+            "type": "string",
+            "title": "Lowprice",
+            "examples": [
+              "220.90"
+            ]
+          },
+          "closePrice": {
+            "type": "string",
+            "title": "Closeprice",
+            "examples": [
+              "223.10"
+            ]
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume",
+            "examples": [
+              44120500
+            ]
+          },
+          "sourceTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sourcetimestamp",
+            "examples": [
+              "2026-04-13T20:05:00Z"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tradingDate",
+          "openPrice",
+          "highPrice",
+          "lowPrice",
+          "closePrice",
+          "volume",
+          "sourceTimestamp"
+        ],
+        "title": "DailyPriceBar"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "INVALID_PARAMETER"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "Parametrul 'limit' trebuie să fie între 1 și 50."
+            ]
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": "array",
+            "title": "Details"
+          },
+          "requestId": {
+            "type": "string",
+            "title": "Requestid",
+            "examples": [
+              "req_01J9X7K2M4"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "examples": [
+              "limit"
+            ]
+          },
+          "issue": {
+            "type": "string",
+            "title": "Issue",
+            "examples": [
+              "must be less than or equal to 50"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "issue"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "FreshnessStatus": {
+        "type": "string",
+        "enum": [
+          "fresh",
+          "stale",
+          "unavailable"
+        ],
+        "title": "FreshnessStatus"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MarketOverviewResponse": {
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asof",
+            "examples": [
+              "2026-04-14T14:26:00Z"
+            ]
+          },
+          "totalActiveStocks": {
+            "type": "integer",
+            "title": "Totalactivestocks",
+            "examples": [
+              120
+            ]
+          },
+          "advancers": {
+            "type": "integer",
+            "title": "Advancers",
+            "examples": [
+              74
+            ]
+          },
+          "decliners": {
+            "type": "integer",
+            "title": "Decliners",
+            "examples": [
+              41
+            ]
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "examples": [
+              5
+            ]
+          },
+          "trending": {
+            "items": {
+              "$ref": "#/components/schemas/StockSummary"
+            },
+            "type": "array",
+            "title": "Trending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asOf",
+          "totalActiveStocks",
+          "advancers",
+          "decliners",
+          "unchanged",
+          "trending"
+        ],
+        "title": "MarketOverviewResponse"
+      },
+      "PageInfo": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "examples": [
+              20
+            ]
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor",
+            "examples": [
+              "eyJvZmZzZXQiOjIwfQ=="
+            ]
+          },
+          "hasMore": {
+            "type": "boolean",
+            "title": "Hasmore",
+            "examples": [
+              true
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "hasMore"
+        ],
+        "title": "PageInfo"
+      },
+      "PriceSummary": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "examples": [
+              "227.45"
+            ]
+          },
+          "previousClose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previousclose",
+            "examples": [
+              "223.10"
+            ]
+          },
+          "priceChange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricechange",
+            "examples": [
+              "4.35"
+            ]
+          },
+          "priceChangePercent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricechangepercent",
+            "examples": [
+              "1.95"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "examples": [
+              "USD"
+            ]
+          },
+          "sourceTimestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetimestamp",
+            "examples": [
+              "2026-04-14T14:25:00Z"
+            ]
+          },
+          "freshnessStatus": {
+            "$ref": "#/components/schemas/FreshnessStatus",
+            "examples": [
+              "fresh"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "freshnessStatus"
+        ],
+        "title": "PriceSummary"
+      },
+      "StockDetailResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "examples": [
+              "AAPL"
+            ]
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname",
+            "examples": [
+              "Apple Inc."
+            ]
+          },
+          "exchange": {
+            "type": "string",
+            "title": "Exchange",
+            "examples": [
+              "NASDAQ"
+            ]
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "examples": [
+              "Technology"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "examples": [
+              "USD"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "examples": [
+              true
+            ]
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume",
+            "examples": [
+              48210340
+            ]
+          },
+          "priceSummary": {
+            "$ref": "#/components/schemas/PriceSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "companyName",
+          "exchange",
+          "sector",
+          "currency",
+          "active",
+          "priceSummary"
+        ],
+        "title": "StockDetailResponse"
+      },
+      "StockHistoryResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "examples": [
+              "AAPL"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "examples": [
+              "USD"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DailyPriceBar"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "currency",
+          "items",
+          "page"
+        ],
+        "title": "StockHistoryResponse"
+      },
+      "StockListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "StockListResponse"
+      },
+      "StockSort": {
+        "type": "string",
+        "enum": [
+          "trending",
+          "symbol",
+          "priceChangePercent"
+        ],
+        "title": "StockSort"
+      },
+      "StockSummary": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "examples": [
+              "AAPL"
+            ]
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname",
+            "examples": [
+              "Apple Inc."
+            ]
+          },
+          "exchange": {
+            "type": "string",
+            "title": "Exchange",
+            "examples": [
+              "NASDAQ"
+            ]
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "examples": [
+              "Technology"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "examples": [
+              true
+            ]
+          },
+          "priceSummary": {
+            "$ref": "#/components/schemas/PriceSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "companyName",
+          "exchange",
+          "sector",
+          "active",
+          "priceSummary"
+        ],
+        "title": "StockSummary"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WatchlistItemResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "examples": [
+              "AAPL"
+            ]
+          },
+          "companyName": {
+            "type": "string",
+            "title": "Companyname",
+            "examples": [
+              "Apple Inc."
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Addedat",
+            "examples": [
+              "2026-04-14T14:27:12Z"
+            ]
+          },
+          "priceSummary": {
+            "$ref": "#/components/schemas/PriceSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "companyName",
+          "addedAt",
+          "priceSummary"
+        ],
+        "title": "WatchlistItemResponse"
+      },
+      "WatchlistResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchlistItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "totalItems": {
+            "type": "integer",
+            "title": "Totalitems",
+            "examples": [
+              1
+            ]
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "totalItems",
+          "page"
+        ],
+        "title": "WatchlistResponse"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
