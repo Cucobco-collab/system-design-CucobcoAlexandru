@@ -45,7 +45,7 @@ Requirements follow RFC 2119 keywords (`MUST`, `SHOULD`, `MUST NOT`) to define o
 - **FR-2 (Stock Detail & History):** The system `MUST` return the latest accepted delayed price, daily change percentage, and daily historical price series for any supported ticker.
 - **FR-3 (Private Watchlist CRUD):** Authenticated Users `MUST` be able to read their Watchlist, add valid tickers, and remove existing tickers.
 - **FR-4 (Watchlist Isolation):** The system `MUST` enforce strict ownership checks so that every Watchlist read or mutation is scoped exclusively to the authenticated User's identity.
-- **FR-5 (Data Freshness & Staleness):** Every price response `MUST` include the Market Data Provider's timestamp (`provider_timestamp`). If the price is older than 15 minutes relative to provider time, the response `MUST` flag it as stale (`is_stale: true`) for visible UI indication.
+- **FR-5 (Data Freshness & Staleness):** Every price response `MUST` include the Market Data Provider's timestamp (`sourceTimestamp`). If the price is older than 15 minutes relative to provider time, the response `MUST` flag it as stale (`freshnessStatus: "STALE"`) for visible UI indication.
 - **FR-6 (Ingestion Validation):** The system `MUST` validate incoming provider payloads (non-negative finite prices, valid ticker, present timestamp) before accepting them into durable storage.
 - **FR-7 (Safe Retries):** Watchlist add and remove operations `MUST` be idempotent so retried client requests after a lost response do not create duplicate entries or corrupt state.
 
@@ -73,7 +73,7 @@ Targets are carried forward from the Lab 2 capacity and quality model.
 | **Read Latency (p50)** | Within-system server boundary | **$\le 300\text{ ms}$** *(design assumption)* | Normal steady-state load with warm caches |
 | **Availability (Market Hours)** | Fraction of 1-minute intervals where $\ge 1$ read endpoint succeeds within latency target | **99.9%** ($\approx 8\text{ min } 11\text{ s}$ downtime budget / 30 days) | NYSE/NASDAQ regular hours: 09:30–16:00 ET, Mon–Fri excl. US holidays |
 | **Availability (Off-Market)** | Same usability definition | **99.0%** ($\approx 5\text{ h } 50\text{ min}$ downtime budget / 30 days) | All calendar time outside regular US market hours |
-| **Price Freshness** | Age of displayed price relative to `provider_timestamp` | **$\le 15\text{ minutes}$** (stale badge if exceeded) | Normal Market Data Provider operation during market hours |
+| **Price Freshness** | Age of displayed price relative to `sourceTimestamp` | **$\le 15\text{ minutes}$** (`freshnessStatus: "STALE"` badge if exceeded) | Normal Market Data Provider operation during market hours |
 | **Watchlist Consistency** | Read-your-own-writes after HTTP 2xx write confirmation | **100% immediate** for the same User session | Same authenticated session; cross-device sync is eventually consistent |
 
 ### Workload Estimates
@@ -183,28 +183,28 @@ sequenceDiagram
     participant PG as PostgreSQL Primary
     participant Redis as Redis (L2 Cache)
 
-    User->>API: POST /v1/watchlist/items {symbol: "AAPL"} (JWT + Idempotency-Key)
+    User->>API: POST /api/v1/watchlist/items {symbol: "AAPL"} (JWT + Idempotency-Key)
     API->>API: Verify JWT & extract user_id
     API->>PG: Validate symbol exists in stocks & INSERT INTO watchlist_items ON CONFLICT DO NOTHING
     PG-->>API: Commit OK (201 Created / 200 OK)
     API-->>User: 201 Created (Write Confirmed - Success Point)
 
     Note over User,API: Immediate Read-Your-Own-Writes (Same Session)
-    User->>API: GET /v1/watchlist (JWT)
+    User->>API: GET /api/v1/watchlist (JWT)
     API->>PG: SELECT symbols FROM watchlist_items WHERE user_id = $1 (Primary read for RYW)
     PG-->>API: ["AAPL", "MSFT"]
     API->>Redis: MGET price:AAPL price:MSFT
-    Redis-->>API: Cached accepted prices + provider_timestamps
-    API-->>User: 200 OK (Watchlist with AAPL, prices, and freshness flags)
+    Redis-->>API: Cached accepted prices + sourceTimestamp
+    API-->>User: 200 OK (Watchlist with AAPL, prices, sourceTimestamp, and freshnessStatus)
 ```
 
-- **Success Point:** The `POST /v1/watchlist/items` transaction commits on PostgreSQL Primary and returns HTTP 201/200 to the User. From this moment, the User's next `GET /v1/watchlist` in the same session reads from PostgreSQL Primary (bypassing replica lag) and is guaranteed to include `AAPL`.
+- **Success Point:** The `POST /api/v1/watchlist/items` transaction commits on PostgreSQL Primary and returns HTTP 201/200 to the User. From this moment, the User's next `GET /api/v1/watchlist` in the same session reads from PostgreSQL Primary (bypassing replica lag) and is guaranteed to include `AAPL`.
 
 ### User-Visible Results of Dependency Failures
 
 | Failed Dependency | System Behavior | User-Visible Result |
 | :--- | :--- | :--- |
-| **Market Data Provider (Outage / 429)** | Collector backs off and opens circuit breaker; API continues reading last `accepted_prices` from Redis / PostgreSQL. | Prices remain visible with last known values; once `provider_timestamp` is $> 15\text{ min}$ old, UI displays a **"Delayed / Stale Data"** badge and exact last-sync timestamp. Never shows `0.00`. |
+| **Market Data Provider (Outage / 429)** | Collector backs off and opens circuit breaker; API continues reading last `accepted_prices` from Redis / PostgreSQL. | Prices remain visible with last known values; once `sourceTimestamp` is $> 15\text{ min}$ old, API returns `freshnessStatus: "STALE"` and UI displays a **"Delayed / Stale Data"** badge with the exact last-sync timestamp. Never shows `0.00`. |
 | **Redis (L2 Cache Outage)** | API catches Redis timeout ($\le 100\text{ ms}$) and falls back to L1 local cache and PostgreSQL Read Replicas. | Dashboard stays functional; p95 read latency increases temporarily (higher DB load), but responses still complete within the $2\,000\text{ ms}$ budget at 3,000 Users. |
 | **PostgreSQL Primary (Outage)** | Watchlist writes fail fast with HTTP 503 (`Retry-After`); public market reads continue serving from Redis and Read Replicas. | User sees **"Unable to save Watchlist changes right now. Please retry."** while Market Overview and Stock Details remain readable. |
 

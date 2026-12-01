@@ -42,7 +42,7 @@ The Dashboard is *usable* during a one-minute interval if at least one of the si
 **Market-hours window**
 
 NYSE and NASDAQ regular session: **09:30–16:00 ET, Monday–Friday, excluding US market holidays.**
-This is approximately 6.5 hours $\times$ 5 days $\times$ ~52 weeks $\approx$ **1 690 hours/year**, or roughly **7.3%** of calendar time.
+This is approximately 6.5 hours $\times$ 5 days $\times$ ~52 weeks $\approx$ **1 690 hours/year**, or roughly **19.3%** of calendar time.
 
 **Uptime targets**
 
@@ -208,12 +208,16 @@ In a market-data product, "stock" can refer to common stock, preferred stock, AD
 
 ### 4.3 Storage Calculation
 
-#### Byte Estimates per Record
+#### Representative Stored Records & Byte Estimates per Record
 
-- **Stock Reference Record:** $\approx 245\text{ B} \to \mathbf{256\text{ B}}$
-- **Latest Price Record:** $\approx 85\text{ B} \to \mathbf{96\text{ B}}$
-- **Price History Record (1 day bar):** $\approx 62\text{ B} \to \mathbf{64\text{ B}}$
-- **Watchlist Record:** $\approx 48\text{ B}$ (estimated at 10 items/user across 3,000 users $\approx 30\ 000\text{ rows} \times 48\text{ B} \approx 1.44\text{ MB}$)
+- **Stock Reference Record ($\approx 245\text{ B} \to \mathbf{256\text{ B}}$):**
+  `{"ticker":"AAPL"(8 B), "exchange":"NASDAQ"(8 B), "isin":"US0378331005"(12 B), "cusip":"037833100"(10 B), "company_name":"Apple Inc."(48 B avg), "sector":"Technology"(24 B), "industry":"Consumer Electronics"(32 B), "country":"US"(4 B), "is_active":true(1 B), "search_tokens":"aapl apple inc technology"(98 B avg)}` → ~245 B, padded/aligned to **256 B**.
+- **Latest Price Record ($\approx 85\text{ B} \to \mathbf{96\text{ B}}$):**
+  `ticker`(8 B) + `last_price`(8 B) + `currency`(4 B) + `price_timestamp`(8 B) + `bid`(8 B) + `ask`(8 B) + `day_open`(8 B) + `day_high`(8 B) + `day_low`(8 B) + `day_volume`(8 B) + `provider_received_at`(8 B) + overhead(1 B) → ~85 B, padded to **96 B**.
+- **Price History Record — 1 daily OHLCV bar ($\approx 62\text{ B} \to \mathbf{64\text{ B}}$):**
+  `ticker`(8 B) + `date`(4 B) + `open`(8 B) + `high`(8 B) + `low`(8 B) + `close`(8 B) + `adjusted_close`(8 B) + `volume`(8 B) + overhead(2 B) → ~62 B, padded to **64 B**.
+- **Watchlist Record ($\approx \mathbf{48\text{ B}}$):**
+  `user_id`(16 B UUID) + `ticker`(8 B) + `added_at`(8 B) + row/index overhead(16 B) → **48 B** (estimated at 10 items/user across 3,000 users $\approx 30\ 000\text{ rows} \times 48\text{ B} \approx 1.44\text{ MB}$).
 
 #### Record Count Assumptions
 - **Supported Stocks:** 8,000
@@ -230,8 +234,10 @@ In a market-data product, "stock" can refer to common stock, preferred stock, AD
 | **Watchlist** | User-driven; assumed avg 10 stocks / user for 3k users | 30 000 records | 48 B | $30\ 000 \times 48 = 1\ 440\ 000\text{ B} \approx \mathbf{1.44\text{ MB}}$ |
 | **Total** | Base raw storage required | | | **$\approx 619.19\text{ MB}$ ($\approx 618\text{ MB}$ core)** |
 
-#### Annual Storage Growth
-- **New daily history bars:** $8\ 000\text{ stocks} \times 252\text{ days} \times 64\text{ B} \approx \mathbf{129.02\text{ MB/year}}$ ($\approx 123\text{ MiB}$)
+#### Daily & Annual Storage Growth
+- **Initial (base) raw storage:** **$\approx 619.19\text{ MB}$** ($\approx 618\text{ MB}$ market data + $1.44\text{ MB}$ watchlists)
+- **Daily raw storage growth (per trading day):** $8\ 000\text{ stocks} \times 1\text{ daily bar} \times 64\text{ B} = 512\ 000\text{ B} \approx \mathbf{500\text{ KiB/day}}$ ($\approx 0.51\text{ MB/trading day}$)
+- **New annual history bars (252 trading days):** $8\ 000\text{ stocks} \times 252\text{ days} \times 64\text{ B} \approx \mathbf{129.02\text{ MB/year}}$ ($\approx 123\text{ MiB}$)
 - **Total 1-Year Raw Target:** $\approx 618\text{ MB} + 123\text{ MB} = \mathbf{741\text{ MB raw}}$
 
 ---

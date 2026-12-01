@@ -34,24 +34,24 @@ sequenceDiagram
 
     loop For each batch (respecting rate-limit token bucket)
         Worker->>Ext: GET /quotes?symbols=AAPL,MSFT,...
-        Ext-->>Worker: 200 OK (quotes[] with price, change_pct, provider_timestamp)
+        Ext-->>Worker: 200 OK (quotes[] with price, change_pct, source_timestamp)
         Worker->>Worker: Validate payload (finite > 0, valid timestamp, monotonicity)
         Worker->>PG: BEGIN TX: Upsert accepted_prices (WHERE new_ts > old_ts)<br/>+ Log rejected rows to ingestion_quarantine<br/>+ Update sync_checkpoints -> COMMIT
         PG-->>Worker: Commit OK
         Worker->>Redis: Pipeline SET price:{symbol} (TTL 120s) + SET market:last_sync
     end
 
-    Note over API,Redis: Concurrent User Read Path
+    Note over API,Redis: Concurrent User Read Path (GET /api/v1/stocks/{symbol})
     API->>Redis: GET price:AAPL (on L1 miss)
-    Redis-->>API: {price, provider_timestamp}
-    API->>API: Evaluate is_stale = (now_utc - provider_timestamp > 15 min)
+    Redis-->>API: {price, sourceTimestamp}
+    API->>API: Evaluate freshnessStatus = (now_utc - sourceTimestamp > 15 min ? STALE : FRESH)
 ```
 
 ### Component Boundaries & Responsibilities
 - **Market Data Collector:** Owns scheduling, upstream rate-limit pacing (token bucket), payload validation, transactional persistence to PostgreSQL Primary, and write-through updates to Redis.
 - **PostgreSQL Primary:** Authoritative store for `accepted_prices`, `daily_price_history`, `sync_checkpoints`, and `ingestion_quarantine`.
 - **Redis (L2):** Holds serialized JSON snapshots of the latest accepted price per symbol (`price:{symbol}`, TTL 120s) and a global heartbeat key (`market:last_sync`).
-- **Dashboard API Instances:** Read-only consumers. Never call the Provider and never write to `accepted_prices`. Responsible for computing `is_stale` at read time using `provider_timestamp`.
+- **Dashboard API Instances:** Read-only consumers. Never call the Provider and never write to `accepted_prices`. Responsible for computing `freshnessStatus` at read time using `sourceTimestamp` (mapped from `source_timestamp`).
 
 ---
 
@@ -61,16 +61,16 @@ sequenceDiagram
 
 | Table | Primary Key | Key Columns | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`accepted_prices`** | `symbol` | `price_usd NUMERIC(14,4)`, `daily_change_pct NUMERIC(7,4)`, `provider_timestamp TIMESTAMPTZ`, `ingested_at TIMESTAMPTZ` | Latest validated price per ticker. Only updated when a newer valid quote arrives. |
+| **`accepted_prices`** | `symbol` | `price_usd NUMERIC(14,4)`, `daily_change_pct NUMERIC(7,4)`, `source_timestamp TIMESTAMPTZ`, `fetched_at TIMESTAMPTZ` | Latest validated price per ticker. Only updated when a newer valid quote arrives. |
 | **`daily_price_history`** | `(symbol, trade_date)` | `open_usd`, `high_usd`, `low_usd`, `close_usd`, `volume BIGINT` | End-of-day historical bars for Stock Detail charts. |
 | **`sync_checkpoints`** | `pipeline_name` | `last_batch_cursor TEXT`, `last_success_at TIMESTAMPTZ`, `status TEXT` | Tracks the last committed batch so a restarted worker resumes cleanly. |
 | **`ingestion_quarantine`** | `id BIGSERIAL` | `symbol`, `raw_payload JSONB`, `rejection_reason TEXT`, `received_at TIMESTAMPTZ` | Audit trail for rejected/anomalous provider records without blocking valid symbols in the same batch. |
 
 ### Correctness Rules (Invariants)
-1. **Monotonic Timestamp Guard:** An upsert into `accepted_prices` **MUST** include `WHERE EXCLUDED.provider_timestamp > accepted_prices.provider_timestamp`. Out-of-order or replayed provider responses can never overwrite a newer accepted price.
-2. **Strict Value Validation:** A quote is accepted **only if** `symbol` exists in `stocks`, `price_usd > 0` and is finite, and `provider_timestamp` is present and not more than 5 minutes in the future (guards against provider clock corruption).
-3. **No-Zero / No-Fabrication Rule:** If a symbol has never had an accepted price, it has no row in `accepted_prices`. The API returns `price: null, status: "UNAVAILABLE"`, never `0.00`.
-4. **Read-Time Freshness Rule:** Staleness is **not** a static boolean written by the Collector (which would go stale if the Collector died). Instead, the API evaluates `is_stale = (now_utc - provider_timestamp) > 15 minutes` on every read during market hours.
+1. **Monotonic Timestamp Guard:** An upsert into `accepted_prices` **MUST** include `WHERE EXCLUDED.source_timestamp > accepted_prices.source_timestamp`. Out-of-order or replayed provider responses can never overwrite a newer accepted price.
+2. **Strict Value Validation:** A quote is accepted **only if** `symbol` exists in `stocks`, `price_usd > 0` and is finite, and `source_timestamp` is present and not more than 5 minutes in the future (guards against provider clock corruption).
+3. **No-Zero / No-Fabrication Rule:** If a symbol has never had an accepted price, it has no row in `accepted_prices`. The API returns `price: null, freshnessStatus: "UNAVAILABLE"`, never `0.00`.
+4. **Read-Time Freshness Rule:** Staleness is **not** a static boolean written by the Collector (which would go stale if the Collector died). Instead, the API evaluates `freshnessStatus` (`"STALE"` if `now_utc - sourceTimestamp > 15 minutes`, else `"FRESH"`) on every read during market hours.
 
 ### Access Control Rules
 - **Least-Privilege DB Roles:**
@@ -88,19 +88,19 @@ sequenceDiagram
 3. Each quote passes schema, positivity, and timestamp validation.
 4. The Collector executes a single PostgreSQL transaction: upserts valid rows into `accepted_prices` (with the monotonic timestamp guard) and updates `sync_checkpoints`.
 5. After commit, the Collector pipelines `SET price:{symbol}` into Redis (TTL 120s).
-6. API instances serve reads from L1 (10s TTL) $\rightarrow$ Redis (120s TTL) $\rightarrow$ PostgreSQL Read Replica, attaching `provider_timestamp` and `is_stale: false`.
+6. API instances serve reads from L1 (10s TTL) $\rightarrow$ Redis (120s TTL) $\rightarrow$ PostgreSQL Read Replica, attaching `sourceTimestamp` and `freshnessStatus: "FRESH"`.
 
 ### Failure and Recovery Paths
 
 #### Failure 1: Market Data Provider Outage (HTTP 429 / 5xx / Timeout)
 - **Detection:** Batch request fails or times out after 5 seconds.
 - **Handling:** Collector retries up to 3 times with exponential backoff + jitter (2s, 4s, 8s). On HTTP 429, it honors the `Retry-After` header. After 3 consecutive failed cycles, a **circuit breaker** opens for 60 seconds and emits a PagerDuty/ops alert.
-- **User-Visible Effect & Recovery:** `accepted_prices` remains intact. When Redis keys expire after 120s, API instances fall back to PostgreSQL Read Replicas and continue serving the last accepted price. Once `now_utc - provider_timestamp > 15 min`, the API automatically sets `is_stale: true`. When the Provider recovers, the half-open circuit breaker succeeds, normal polling resumes, and `is_stale` clears automatically.
+- **User-Visible Effect & Recovery:** `accepted_prices` remains intact. When Redis keys expire after 120s, API instances fall back to PostgreSQL Read Replicas and continue serving the last accepted price. Once `now_utc - sourceTimestamp > 15 min`, the API automatically returns `freshnessStatus: "STALE"`. When the Provider recovers, the half-open circuit breaker succeeds, normal polling resumes, and `freshnessStatus` returns to `"FRESH"` automatically.
 
 #### Failure 2: Corrupted or Anomalous Provider Payload
 - **Detection:** A quote in a batch has `price_usd <= 0`, `null` timestamp, or a $> 50\%$ single-minute price jump (sanity check).
 - **Handling:** The Collector **quarantines** the bad record into `ingestion_quarantine` with the rejection reason and continues processing the remaining 99 valid symbols in the same batch (no poison-pill crash).
-- **User-Visible Effect & Recovery:** The affected ticker keeps its previous accepted price (and becomes `is_stale: true` if the anomaly persists $> 15$ minutes). Engineers inspect `ingestion_quarantine` to report the bad feed to the Provider.
+- **User-Visible Effect & Recovery:** The affected ticker keeps its previous accepted price (and transitions to `freshnessStatus: "STALE"` if the anomaly persists $> 15$ minutes). Engineers inspect `ingestion_quarantine` to report the bad feed to the Provider.
 
 #### Failure 3: Collector Worker Crash Mid-Batch
 - **Detection:** Worker process terminates (OOM, deploy, node failure) before committing batch $K$.

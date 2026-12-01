@@ -128,3 +128,49 @@ flowchart TD
     
     %% Relatie de returnare erori
     MarketData -."Missing: Last known value + warning<br/>Stale: Yellow indicator + timestamp<br/>Unsupported: Inline notification".-> Dashboard
+```
+
+### External System Dependency Check
+
+| External system | Dashboard responsibility that needs it | Result supplied | User-visible result when missing, stale, or unsupported |
+| :--- | :--- | :--- | :--- |
+| **Market Data Provider** | Real-time portfolio valuation (`DASH-2`), custom asset watchlist pricing (`DASH-3`), and data freshness verification (`DASH-5`). | Latest asset prices, daily percentage changes, supported ticker metadata, and last-updated timestamps. | **Missing:** Displays the last known valuation or "Unavailable" (never zero) with an offline warning. **Stale:** Displays a visible "Data Stale / Offline" indicator alongside the last sync timestamp. **Unsupported:** Displays an "Asset Ticker Not Found" inline notification and leaves the watchlist unchanged. |
+
+*The external system owns its source data; the Dashboard owns how missing, stale, or unsupported results are presented safely and clearly to the User.*
+
+## Checklist
+
+- [x] I researched at least two existing products.
+- [x] I cited evidence for each selected product pattern.
+- [x] My research changed or confirmed at least one scope decision.
+- [x] I mapped stakeholder motivation and influence.
+- [x] I separated stakeholders, direct human actors, and external systems.
+- [x] My product promise is one clear sentence.
+- [x] My goals and non-goals agree with my product promise.
+- [x] I wrote at least five user stories.
+- [x] Every story has two to four definitions of done.
+- [x] At least two stories include an important alternative result.
+- [x] My external dependencies include a User-visible missing, stale, or unsupported result.
+- [x] I created a C4 System Context view of the Dashboard.
+```
+
+### External System Breakdown
+
+| External System | Dashboard Responsibility That Needs It | Supplied Result | User-Visible Behavior When Missing, Stale, or Unsupported |
+| :--- | :--- | :--- | :--- |
+| **Market Data Provider** | Real-time portfolio valuation (`DASH-2`), custom asset watchlist (`DASH-3`), and data freshness verification (`DASH-5`). | Latest asset market prices, daily percentage changes, supported ticker metadata, and provider timestamps. | **Missing:** Displays last known valuation or "Unavailable" (never zero) with an offline warning. **Stale:** Displays a visible "Data Stale / Delayed" indicator alongside the last sync timestamp. **Unsupported:** Displays an "Asset Ticker Not Found" message and leaves the watchlist unchanged. |
+
+## Checklist
+
+- [x] I researched at least two existing products.
+- [x] I cited evidence for each selected product pattern.
+- [x] My research changed or confirmed at least one scope decision.
+- [x] I mapped stakeholder motivation and influence.
+- [x] I separated stakeholders, direct human actors, and external systems.
+- [x] My product promise is one clear sentence.
+- [x] My goals and non-goals agree with my product promise.
+- [x] I wrote at least five user stories.
+- [x] Every story has two to four definitions of done.
+- [x] At least two stories include an important alternative result.
+- [x] My external dependencies include a User-visible missing, stale, or unsupported result.
+- [x] I created a C4 System Context view of the Dashboard.
