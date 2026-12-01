@@ -139,7 +139,7 @@ sequenceDiagram
 
     alt L1 Hit (în 5s)
         L1-->>App: JSON (preț + provider_updated_at)
-        App-->>User: 200 OK (preț; marcaj "delayed" dacă sursa > 15 min)
+        App-->>User: 200 OK (preț, marcaj "delayed" dacă sursa > 15 min)
     else L1 Miss
         L1-->>App: miss
         App->>Redis: GET stock:price:v1:AAPL
@@ -158,7 +158,7 @@ sequenceDiagram
                 App-)Redis: SET stock:price:v1:AAPL <JSON> EX 60
             else Refresh în fundal eșuat (DB timeout / eroare)
                 DB-->>App: eroare / timeout
-                Note over App,Redis: Logare alertă; intrarea stale rămâne până la EX 60s
+                Note over App,Redis: Logare alertă - intrarea stale rămâne până la EX 60s
             end
         else Redis Miss (sau Redis indisponibil)
             Redis-->>App: (nil) / eroare conexiune

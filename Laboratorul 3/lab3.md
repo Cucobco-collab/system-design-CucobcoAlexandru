@@ -130,13 +130,13 @@ sequenceDiagram
             Note over DB: Datele acceptate devin imediat disponibile<br/>pentru citirile ulterioare ale Dashboard Application
         else Date invalide (preț negativ, lipsă sau timestamp corupt)
             Collector->>Collector: Respinge datele invalide și înregistrează alerta
-            Note over DB: Datele acceptate anterior rămân intacte;<br/>nu se suprascriu cu valori invalide
+            Note over DB: Datele acceptate anterior rămân intacte,<br/>nu se suprascriu cu valori invalide
         end
 
     else Timeout la furnizor sau limitare cereri (429 / 5xx)
         Provider-->>Collector: Eroare 429 Rate Limit / Timeout / 5xx
         Collector->>Collector: Oprește ciclul curent, aplică backoff și loghează incidentul
-        Note over DB: Datele acceptate anterior rămân intacte;<br/>la depășirea pragului de 15 min vor fi marcate<br/>ca întârziate sau indisponibile la citire
+        Note over DB: Datele acceptate anterior rămân intacte,<br/>la depășirea pragului de 15 min vor fi marcate<br/>ca întârziate sau indisponibile la citire
     end
 ```
 
@@ -244,7 +244,7 @@ sequenceDiagram
 
             alt Încercare neautorizată (owner_user_id != userId)
                 WL-->>WebApp: 403 Forbidden
-                WebApp-->>User: Respinge acțiunea (acces interzis); Watchlist nemodificat
+                WebApp-->>User: Respinge acțiunea (acces interzis) - Watchlist nemodificat
             else Permisiune confirmată (proprietar valid)
                 WL->>DAL: Aplică modificarea în Watchlist
                 DAL->>DB: Tranzacție INSERT/DELETE item în Watchlist
@@ -253,7 +253,7 @@ sequenceDiagram
                     DB-->>DAL: Eroare / Rollback tranzacție
                     DAL-->>WL: StorageError
                     WL-->>WebApp: 503 Service Unavailable
-                    WebApp-->>User: Raportează eșecul salvării; nicio modificare confirmată
+                    WebApp-->>User: Raportează eșecul salvării - nicio modificare confirmată
                 else Scriere confirmată durabil în DB
                     DB-->>DAL: Commit confirmat
                     DAL-->>WL: Succes persistat
