@@ -1,18 +1,18 @@
 # System Design: bucuriasind.com
 
 **Status:** Draft  
-**Domeniu:** Platforma web și sistemul de rezervări sejururi & tratamente — Sanatoriul „Bucuria-Sind” (Vadul lui Vodă, Moldova)
+**Domeniu:** Platforma web și sistemul de rezervări sejururi & tratamente — Stațiunea Balneară „Bucuria-Sind” (Vadul lui Vodă, Moldova)
 
 ---
 
 ## 1. Problema, scopul și non-scopurile
 
 ### Promisiunea produsului
-**`bucuriasind.com`** permite oaspeților Sanatoriului „Bucuria-Sind” să consulte online camerele și pachetele de tratament balneo-sanatorial, să verifice disponibilitatea în timp real și să rezerve sejurul fără apeluri telefonice și fără risc de suprarezervare (*double-booking*).
+**`bucuriasind.com`** permite oaspeților Stațiunii Balneare „Bucuria-Sind” să consulte online camerele și pachetele de tratament balnear, să verifice disponibilitatea în timp real și să rezerve sejurul fără apeluri telefonice și fără risc de suprarezervare (*double-booking*).
 
 ### Actori
 - **Oaspete / Pacient:** Caută camere (1-loc, 2-locuri, Lux) și pachete medicale (profil cardiovascular, locomotor, nervos, digestiv, urinar, endocrin), verifică disponibilitatea, plătește avansul și își vede rezervările.
-- **Recepție / Admin Sanatoriu:** Gestionează camerele, tarifele sezoniere, cotele de proceduri (balneoterapie, fizioterapie, kinetoterapie, ozonoterapie, apă minerală proprie) și rezervările la ghișeu.
+- **Recepție / Admin Stațiune Balneară:** Gestionează camerele, tarifele sezoniere, cotele de proceduri (balneoterapie, fizioterapie, kinetoterapie, ozonoterapie, apă minerală proprie) și rezervările la ghișeu.
 - **Sisteme externe:** Procesator de Plăți (card + webhook) și Serviciu Email/SMS (confirmări și vouchere).
 
 ### Scopuri (*Goals*)
@@ -89,7 +89,7 @@ Formula: $\text{RPS} = \text{Utilizatori concurenți} \times \text{Pondere} \tim
 ```mermaid
 flowchart TD
     Guest["Oaspete / Pacient"]
-    Staff["Recepție Sanatoriu"]
+    Staff["Recepție Stațiune Balneară"]
     Sys["Platforma bucuriasind.com"]
     Pay["Procesator Plăți"]
     Notify["Serviciu Email / SMS"]
@@ -180,7 +180,7 @@ sequenceDiagram
 ### Decizia
 **Se alege Opțiunea A (Monolit Modular Stateless + PostgreSQL + Redis + Worker).**
 
-- **Motivul decisiv:** Garantează cel mai simplu și sigur zero *double-booking* prin tranzacții ACID locale, cu cost operațional minim pentru scala sanatoriului.
+- **Motivul decisiv:** Garantează cel mai simplu și sigur zero *double-booking* prin tranzacții ACID locale, cu cost operațional minim pentru scala stațiunii balneare.
 - **Consecință negativă explicită:** Toate modulele împart aceeași bază de date și același deploy; o interogare grea de raportare sau o migrare DB neoptimizată poate afecta temporar latența rezervărilor dacă nu se izolează corect pe Read Replica.
 
 ---
@@ -192,5 +192,5 @@ sequenceDiagram
 | **R-1** | Rezervări telefonice notate pe hârtie de recepție pot cauza *double-booking*. | Manager Recepție | Introducerea obligatorie a tuturor rezervărilor în Panoul Recepției înainte de confirmare. | Înainte de lansarea Beta |
 | **R-2** | Plată finalizată în minutul 16, imediat după expirarea *hold*-ului de 15 min. | Backend Lead | Adăugarea unei ferestre de grație de 3 min + alertă/rambursare automată dacă stocul s-a epuizat. | Înainte de Sprint 3 |
 | **R-3** | Capacitatea cabinetelor de tratament poate fi mai mică decât numărul de camere libere. | Director Medical & Backend | Adăugarea cotelor zilnice pe pachete medicale în `daily_inventory`. | Înainte de Sprint 1 |
-| **Q-1** | Care este politica exactă de anulare și rambursare parțială a avansului? | Direcția Sanatoriului | Aprobarea regulilor contractuale pentru implementarea rambursărilor. | Cu 2 săptămâni înainte de v1.0 |
+| **Q-1** | Care este politica exactă de anulare și rambursare parțială a avansului? | Direcția Stațiunii Balneare | Aprobarea regulilor contractuale pentru implementarea rambursărilor. | Cu 2 săptămâni înainte de v1.0 |
 | **Q-2** | Este necesară validarea online a biletelor subvenționate CNAS / sindicate în v1.1? | Product Manager | Colectarea cerințelor de la contabilitate după lansarea v1.0. | 30 de zile post-lansare |
