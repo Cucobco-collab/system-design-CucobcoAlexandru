@@ -21,7 +21,7 @@
 3. Confirmarea online a rezervării și trimiterea voucherului pe email/SMS.
 4. Inventar unic pentru rezervările online și cele făcute de recepție.
 
-### Non-scopuri (*Non-Goals* pentru v1.0)
+### Non-scopuri (*Non-Goals* pentru iterația curentă — v19)
 1. Fără dosar medical electronic complet (EMR) și fără diagnostic/telemedicină.
 2. Fără decontare automată directă cu CNAS sau sindicate (biletele subvenționate se introduc manual de recepție).
 3. Fără modul intern de contabilitate sau facturare ERP.
@@ -192,5 +192,5 @@ sequenceDiagram
 | **R-1** | Rezervări telefonice notate pe hârtie de recepție pot cauza *double-booking*. | Manager Recepție | Introducerea obligatorie a tuturor rezervărilor în Panoul Recepției înainte de confirmare. | Înainte de lansarea Beta |
 | **R-2** | Plată finalizată în minutul 16, imediat după expirarea *hold*-ului de 15 min. | Backend Lead | Adăugarea unei ferestre de grație de 3 min + alertă/rambursare automată dacă stocul s-a epuizat. | Înainte de Sprint 3 |
 | **R-3** | Capacitatea cabinetelor de tratament poate fi mai mică decât numărul de camere libere. | Director Medical & Backend | Adăugarea cotelor zilnice pe pachete medicale în `daily_inventory`. | Înainte de Sprint 1 |
-| **Q-1** | Care este politica exactă de anulare și rambursare parțială a avansului? | Direcția Stațiunii Balneare | Aprobarea regulilor contractuale pentru implementarea rambursărilor. | Cu 2 săptămâni înainte de v1.0 |
-| **Q-2** | Este necesară validarea online a biletelor subvenționate CNAS / sindicate în v1.1? | Product Manager | Colectarea cerințelor de la contabilitate după lansarea v1.0. | 30 de zile post-lansare |
+| **Q-1** | Care este politica exactă de anulare și rambursare parțială a avansului? | Direcția Stațiunii Balneare | Aprobarea regulilor contractuale pentru implementarea rambursărilor. | Cu 2 săptămâni înainte de lansarea v19 |
+| **Q-2** | Este necesară validarea online a biletelor subvenționate CNAS / sindicate în iterația următoare (v20)? | Product Manager | Colectarea cerințelor de la contabilitate după lansarea v19. | 30 de zile post-lansare |
