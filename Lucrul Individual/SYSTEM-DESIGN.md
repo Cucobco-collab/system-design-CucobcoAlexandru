@@ -1,6 +1,6 @@
 # System Design: bucuriasind.com
 
-**Status:** Draft  
+**Status:** În producție (iterația v19 — lansat oficial pe 3 martie 2025)  
 **Domeniu:** Platforma web și sistemul de rezervări sejururi & tratamente — Stațiunea Balneară „Bucuria-Sind” (Vadul lui Vodă, Moldova)
 
 ---

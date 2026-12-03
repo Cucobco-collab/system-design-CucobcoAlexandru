@@ -1,7 +1,7 @@
 # Feature Design: Rezervarea Camerelor & Pachetelor de Tratament (`bucuriasind.com`)
 
 **Document părinte:** [SYSTEM-DESIGN.md](./SYSTEM-DESIGN.md)  
-**Sistem:** Stațiunea Balneară „Bucuria-Sind” (Vadul lui Vodă)
+**Sistem:** Stațiunea Balneară „Bucuria-Sind” (Vadul lui Vodă) — v19 (lansat oficial pe 3 martie 2025)
 
 ---
 
